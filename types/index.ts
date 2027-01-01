@@ -1,7 +1,7 @@
-type ProviderName = 'openai' | 'google' | 'microsoft' | 'anthropic' | 'grocq' | 'ollama' | 'openrouter' | 'lmstudio';
+type ProviderName = 'openai' | 'google' | 'microsoft' | 'anthropic' | 'grocq' | 'ollama' | 'openrouter' | 'lmstudio' | 'compatible';
 type SearchProviderName = 'tavily' | 'perplexity';
 
-type SupportedProviderName = 'openai' | 'grocq' | 'openrouter' | 'ollama' | 'lmstudio';
+type SupportedProviderName = 'openai' | 'grocq' | 'openrouter' | 'ollama' | 'lmstudio' | 'compatible';
 
 type ProviderApiKeys = {
   [K in Exclude<ProviderName, 'ollama'>]: string;
@@ -18,6 +18,7 @@ interface ProviderModels {
   ollama: string[];
   openrouter: string[];
   lmstudio: string[];
+  compatible: string[];
 }
 
 interface PluginSettings {
@@ -44,6 +45,7 @@ interface PluginSettings {
   enableDebugging: boolean;
   workflows: Workflow[];
   openrouterApiKey: string;
+  compatibleBaseUrl: string;
   lmstudioApiKey: string;
   lmstudioServerUrl: string;
   pathwaysModel: string;
@@ -76,6 +78,7 @@ const DEFAULT_SETTINGS: PluginSettings = {
     grocq: [],
     ollama: [],
     openrouter: [],
+    compatible: [],
     lmstudio: []
   },
   customPatternsFolder: '',
@@ -84,6 +87,7 @@ const DEFAULT_SETTINGS: PluginSettings = {
   patternStitchingEnabled: false,
   enableDebugging: false,
   workflows: [],
+  compatibleBaseUrl: '',
   lmstudioApiKey: '',
   lmstudioServerUrl: 'http://localhost:8000',
   pathwaysModel: 'openai/gpt-4o-mini',

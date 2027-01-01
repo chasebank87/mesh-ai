@@ -46,6 +46,7 @@ export class ProcessActiveNoteModal extends Modal {
         grocq: 'grocq',
         ollama: 'ollama',
         openrouter: 'openrouter',
+        compatible: 'compatible',
         lmstudio: 'lmstudio'
     };
 
@@ -57,7 +58,7 @@ export class ProcessActiveNoteModal extends Modal {
                 const apiKey = provider === 'ollama' 
                     ? this.plugin.settings.ollamaServerUrl 
                     : this.plugin.settings[`${provider}ApiKey` as keyof typeof this.plugin.settings];
-                if (apiKey) {
+                if (provider === 'compatible' ? this.plugin.compatible.ready() : apiKey) {
                     dropdown.addOption(provider, provider);
                 }
             });

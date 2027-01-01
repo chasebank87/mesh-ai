@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting, DropdownComponent, ButtonComponent, Notice } from 'obsidian';
+import { Platform, App, TextComponent, PluginSettingTab, Setting, DropdownComponent, ButtonComponent, Notice } from 'obsidian';
 import { PluginSettings, ProviderName, SupportedProviderName } from '../types';
 import MeshAIPlugin from '../main';
 import { debugLog } from '../utils/MeshUtils';
@@ -20,8 +20,17 @@ export class SettingsView extends PluginSettingTab {
     const providers: ProviderName[] = ['openai', 'google', 'microsoft', 'anthropic', 'grocq', 'openrouter', 'ollama', 'lmstudio'];
     const supportedProviders: SupportedProviderName[] = ['openai', 'grocq', 'ollama', 'openrouter', 'lmstudio'];
 
+    if (Platform.isDesktopApp) {
+      providers.push('compatible');
+      supportedProviders.push('compatible');
+    }
+
     for (const provider of providers) {
       const providerContainer = containerEl.createEl('div', { cls: 'mesh-provider-container' });
+      if (provider === 'compatible') {
+        this.displayCompatible(providerContainer);
+        continue;
+      }
       providerContainer.createEl('h3', { text: provider.charAt(0).toUpperCase() + provider.slice(1) });
 
       if (!supportedProviders.includes(provider as SupportedProviderName)) {
@@ -115,7 +124,7 @@ export class SettingsView extends PluginSettingTab {
     // Add default provider setting
     new Setting(containerEl)
     .setName('Default Provider')
-      .setDesc('Select the default AI provider. You must reload the plugin for the change to take effect.')
+      .setDesc('Select the default AI provider. Close and reopen the Mesh AI view after changing providers.')
     // Use SupportedProviderName instead of ProviderName
     .addDropdown(dropdown => {
       supportedProviders.forEach(provider => {
@@ -361,6 +370,7 @@ export class SettingsView extends PluginSettingTab {
                 }))
             .addDropdown(dropdown => {
                 const providers = ['openai', 'google', 'microsoft', 'anthropic', 'grocq', 'ollama', 'openrouter'];
+                if (Platform.isDesktopApp) providers.push('compatible');
                 providers.forEach(provider => dropdown.addOption(provider, provider));
                 dropdown.setValue(workflow.provider)
                     .onChange(async (value) => {
@@ -393,6 +403,49 @@ export class SettingsView extends PluginSettingTab {
                     this.plugin.createWorkflowCommands();
                 }));
     });
+  }
+
+  private displayCompatible(container: HTMLElement) {
+    const { settings, compatible } = this.plugin;
+    container.createEl('h3', { text: 'Compatible (custom Chat Completions)' });
+    let key: TextComponent;
+    new Setting(container)
+      .setName('HTTPS API root')
+      .setDesc('Selected notes and prompts go to this server. Changing the address clears the key.')
+      .addText(text => text
+        .setPlaceholder('https://gateway.example.org/v1')
+        .setValue(settings.compatibleBaseUrl)
+        .onChange(async value => {
+          settings.compatibleBaseUrl = value.trim();
+          compatible.setKey('');
+          key.setValue('');
+          key.setPlaceholder('Enter API key');
+          await this.plugin.saveSettings();
+        }));
+    new Setting(container)
+      .setName('Model ID')
+      .setDesc('Enter the exact ID supplied by the server. No model listing is required.')
+      .addText(text => text
+        .setValue(settings.providerModels.compatible[0] ?? '')
+        .onChange(async value => {
+          settings.providerModels.compatible = value.trim() ? [value.trim()] : [];
+          await this.plugin.saveSettings();
+        }));
+    new Setting(container)
+      .setName('API key')
+      .setDesc('In memory only. Enter again after reloading Mesh AI.')
+      .addText(text => {
+        key = text;
+        text.inputEl.type = 'password';
+        text.inputEl.autocomplete = 'off';
+        text.setPlaceholder(compatible.ready() ? 'Key set for this session' : 'Enter API key')
+          .onChange(value => compatible.setKey(value));
+      })
+      .addButton(button => button.setButtonText('Clear key').onClick(() => {
+        compatible.setKey('');
+        key.setValue('');
+        key.setPlaceholder('Enter API key');
+      }));
   }
 
   async addWorkflow() {
