@@ -1,4 +1,4 @@
-import { ItemView, WorkspaceLeaf, Notice, TFile, TFolder, TextComponent, EventRef } from 'obsidian';
+import { Platform, ItemView, WorkspaceLeaf, Notice, TFile, TFolder, TextComponent, EventRef } from 'obsidian';
 import MeshAIPlugin from '../main';
 import { PluginSettings, ProviderName, SearchProviderName, SupportedProviderName } from '../types';
 import { YouTubeSelectionModal } from '../modals/YouTubeSelectionModal';
@@ -79,6 +79,7 @@ export class MeshView extends ItemView {
       ollama: 'ollama',
       openrouter: 'openrouter',
       grocq: 'grocq',
+      compatible: 'compatible',
       lmstudio: 'lmstudio'
     };
 
@@ -86,7 +87,7 @@ export class MeshView extends ItemView {
     const providerSelect = UIHelper.createSelect(
       providerCard, 
       'mesh-provider-select', 
-      Object.values(PROVIDERS)
+      Object.values(PROVIDERS).filter(id => id !== 'compatible' || Platform.isDesktopApp)
     );
 
     // Set the current provider
@@ -127,11 +128,11 @@ export class MeshView extends ItemView {
     const updateModels = async () => {
       const provider = this.plugin.getProvider(this.currentProvider);
       const models = await provider.getAvailableModels();
-      const currentModel = this.plugin.settings.providerModels[this.currentProvider][0] || models[0];
+      const currentModel = this.plugin.settings.providerModels[this.currentProvider][0] || models[0] || '';
       updateModelDisplay(currentModel);
     };
 
-    await updateModels();
+    if (this.currentProvider !== 'compatible' || this.plugin.compatible.ready()) await updateModels();
 
     const openModelSelector = () => {
       const provider = this.plugin.getProvider(this.currentProvider);
@@ -668,6 +669,7 @@ export class MeshView extends ItemView {
 
   // Add this method to the MeshView class
   private isProviderConfigured(provider: ProviderName): boolean {
+    if (provider === 'compatible') return this.plugin.compatible.ready();
     const apiKey = provider === 'ollama' 
       ? this.plugin.settings.ollamaServerUrl 
       : this.plugin.settings[`${provider}ApiKey` as keyof PluginSettings];

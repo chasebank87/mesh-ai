@@ -92,6 +92,20 @@ Install using the BRAT Plugin:
 3. Use the command palette to apply your workflows to your notes, clipboard, or Tavily search results.
 4. Use the Mesh AI Interface
 
+### Custom Chat Completions server (desktop)
+
+For a service such as LiteLLM, open Mesh AI settings and find **Compatible**.
+Enter the HTTPS API root (for example `https://gateway.example.org/team/v1`),
+the exact model ID from your administrator, and a key for that server.
+The plugin appends `/chat/completions` once. No access to `/models` is needed.
+
+Select `compatible` as the default if this is your only server. Close and reopen
+the Mesh AI view, then try a short synthetic note with one pattern.
+Each pattern can send note content to that server and may incur charges.
+Only use a server you trust. The key stays in memory until you change the
+address, clear it or reload the plugin. Re-enter it after a reload.
+To switch back, restore your previous default and clear the custom key.
+
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a pull request or open an issue if you encounter any problems or have suggestions for new features.

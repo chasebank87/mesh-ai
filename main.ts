@@ -1,7 +1,8 @@
-import { Plugin, WorkspaceLeaf, TFile, TFolder, requestUrl, Notice, normalizePath, MarkdownView } from 'obsidian';
+import { Platform, Plugin, WorkspaceLeaf, TFile, TFolder, requestUrl, Notice, normalizePath, MarkdownView } from 'obsidian';
 import { MeshView, MESH_VIEW_TYPE } from './views/MeshView';
 import { SettingsView } from './views/SettingsView';
 import { PluginSettings, DEFAULT_SETTINGS, ProviderName, Workflow, GitHubApiItem , SearchProviderName } from './types';
+import { CompatibleProvider } from './providers/CompatibleProvider';
 import { OpenAIProvider } from './providers/OpenAIProvider';
 import { GoogleProvider } from './providers/GoogleProvider';
 import { MicrosoftProvider } from './providers/MicrosoftProvider';
@@ -25,6 +26,7 @@ import { AnalyzePathwaysModal } from 'modals/AnalyzePathwaysModal';
 
 export default class MeshAIPlugin extends Plugin {
   settings: PluginSettings;
+  readonly compatible = new CompatibleProvider(() => this.settings);
   youtubeProvider: YoutubeProvider;
   tavilyProvider: TavilyProvider;
   perplexityProvider: PerplexityProvider;
@@ -179,6 +181,7 @@ export default class MeshAIPlugin extends Plugin {
 
   async loadSettings() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.settings.providerModels = { ...DEFAULT_SETTINGS.providerModels, ...this.settings.providerModels };
   }
 
   async saveSettings() {
@@ -365,6 +368,9 @@ export default class MeshAIPlugin extends Plugin {
 
   getProvider(providerName: ProviderName) {
     switch (providerName) {
+      case 'compatible':
+        if (!Platform.isDesktopApp) throw new Error('Custom endpoints require Obsidian desktop.');
+        return this.compatible;
       case 'openai':
         return new OpenAIProvider(this.settings.openaiApiKey, this);
       case 'google':
